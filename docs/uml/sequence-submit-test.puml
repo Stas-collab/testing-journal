@@ -1,0 +1,39 @@
+@startuml
+actor Студент
+participant "UI (React)" as UI
+participant "authMiddleware" as MW
+participant ResultController as C
+participant ResultService as S
+participant "TestRepository" as TR
+participant "StudentRepository" as SR
+participant "scoring" as SC
+participant "ResultRepository" as RR
+participant errorHandler as EH
+
+Студент -> UI : Завершити тест
+UI -> MW : POST /api/results (Bearer token)
+MW -> MW : verifyToken, requireRole(student)
+alt токен недійсний
+  MW --> UI : 401 / 403
+else доступ дозволено
+  MW -> C : createResult
+  C -> S : submit(userId, body)
+  S -> S : validate (zod)
+  S -> TR : findById(testId)
+  TR --> S : test
+  S -> SR : findById(studentId)
+  SR --> S : student
+  alt тест або студента не знайдено
+    S --> EH : AppError(404)
+    EH --> UI : 404 {message}
+  else
+    S -> SC : evaluateTest(test, answers)
+    SC --> S : score, answers
+    S -> RR : create(result)
+    RR --> S : result
+    S --> C : result + student + test
+    C --> UI : 201 result
+    UI --> Студент : екран результату
+  end
+end
+@enduml

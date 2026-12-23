@@ -1,0 +1,117 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+package "Представлення" {
+  class StudentController <<functions>>
+  class TestController <<functions>>
+  class ResultController <<functions>>
+  class AnalyticsController <<functions>>
+  class AuthController <<functions>>
+}
+
+package "Бізнес-логіка" {
+  class StudentService {
+    +list()
+    +getById(id)
+    +create(input, password)
+    +update(id, input)
+    +remove(id)
+  }
+  class TestService {
+    +list(role)
+    +getById(id, role)
+    +create(input)
+    +update(id, input)
+    +remove(id)
+  }
+  class ResultService {
+    +listAll()
+    +listByStudent(id, role, userId)
+    +getById(id, role, userId)
+    +submit(studentId, input)
+    +remove(id)
+  }
+  class AnalyticsService {
+    +questionDifficulty()
+    +recommendations(studentId, role, userId)
+  }
+  class AuthService {
+    +loginStudent(input)
+    +loginTeacher(input)
+    +register(input)
+    +ensureStudentPasswords()
+  }
+  class "scoring" as Scoring <<module>> {
+    +evaluateTest(test, answers)
+  }
+  class "analytics" as Analytics <<module>> {
+    +classifyDifficulty(rate)
+    +analyzeQuestions(tests, results)
+    +recommendForStudent(id, tests, results)
+  }
+  class AppError {
+    +status: number
+  }
+}
+
+package "Доступ до даних" {
+  interface "Repository<T>" as Repository {
+    +findAll()
+    +findById(id)
+    +create(item)
+    +update(id, patch)
+    +delete(id)
+  }
+  interface StudentRepository {
+    +findByEmail(email)
+  }
+  interface TestRepository
+  interface ResultRepository {
+    +findByStudent(id)
+    +deleteByStudent(id)
+    +deleteByTest(id)
+  }
+  class MongoStudentRepository
+  class MongoTestRepository
+  class MongoResultRepository
+  class JsonStudentRepository
+  class JsonTestRepository
+  class JsonResultRepository
+  class "getRepositories()" as Factory <<Factory>>
+}
+
+StudentRepository --|> Repository
+TestRepository --|> Repository
+ResultRepository --|> Repository
+
+MongoStudentRepository ..|> StudentRepository
+MongoTestRepository ..|> TestRepository
+MongoResultRepository ..|> ResultRepository
+JsonStudentRepository ..|> StudentRepository
+JsonTestRepository ..|> TestRepository
+JsonResultRepository ..|> ResultRepository
+
+Factory ..> MongoStudentRepository : creates
+Factory ..> JsonStudentRepository : creates
+
+StudentController --> StudentService
+TestController --> TestService
+ResultController --> ResultService
+AnalyticsController --> AnalyticsService
+AuthController --> AuthService
+
+StudentService --> StudentRepository
+StudentService --> ResultRepository
+TestService --> TestRepository
+TestService --> ResultRepository
+ResultService --> ResultRepository
+ResultService --> StudentRepository
+ResultService --> TestRepository
+ResultService ..> Scoring
+AnalyticsService --> ResultRepository
+AnalyticsService --> TestRepository
+AnalyticsService --> StudentRepository
+AnalyticsService ..> Analytics
+AuthService --> StudentRepository
+AuthService --> StudentService
+@enduml

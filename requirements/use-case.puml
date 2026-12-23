@@ -1,0 +1,27 @@
+@startuml
+left to right direction
+actor Студент as S
+actor Викладач as T
+
+rectangle "Журнал тестування" {
+  usecase "Увійти / зареєструватися" as UC1
+  usecase "Пройти тест" as UC2
+  usecase "Переглянути свої результати" as UC3
+  usecase "Отримати рекомендації" as UC4
+  usecase "Керувати студентами" as UC5
+  usecase "Керувати тестами" as UC6
+  usecase "Переглянути відомість" as UC7
+  usecase "Переглянути аналіз питань" as UC8
+}
+
+S --> UC1
+S --> UC2
+S --> UC3
+S --> UC4
+T --> UC1
+T --> UC5
+T --> UC6
+T --> UC7
+T --> UC8
+UC4 .> UC3 : <<extend>>
+@enduml
