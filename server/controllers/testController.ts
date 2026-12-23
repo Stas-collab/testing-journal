@@ -1,12 +1,12 @@
 import { asyncHandler } from "../middleware/asyncHandler";
 import { getServices } from "../services";
 
-export const getTests = asyncHandler(async (_req, res) => {
-  res.json(await getServices().tests.list());
+export const getTests = asyncHandler(async (req, res) => {
+  res.json(await getServices().tests.list(req.userRole));
 });
 
 export const getTestById = asyncHandler(async (req, res) => {
-  res.json(await getServices().tests.getById(req.params.id));
+  res.json(await getServices().tests.getById(req.params.id, req.userRole));
 });
 
 export const createTest = asyncHandler(async (req, res) => {

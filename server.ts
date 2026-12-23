@@ -1,4 +1,5 @@
-import express, { Request, Response, NextFunction } from "express";
+import "dotenv/config";
+import express, { Request, Response } from "express";
 import path from "path";
 import cors from "cors";
 import { createServer as createViteServer } from "vite";
@@ -6,6 +7,7 @@ import { connectToMongo } from "./server/config/db";
 import { extractUserRole } from "./server/middleware/authMiddleware";
 import apiRouter from "./server/routes";
 import { errorHandler } from "./server/middleware/errorHandler";
+import { getServices } from "./server/services";
 
 // Extend Express Request type to support role-based info
 declare global {
@@ -28,11 +30,12 @@ async function startServer() {
 
   // Connect to MongoDB (with automatic local db.json fallback)
   await connectToMongo();
+  await getServices().auth.ensureStudentPasswords();
 
   // ================= MOUNT API ROUTER =================
   app.use("/api", apiRouter);
 
-  // Global Centralized Error Handler (resolves validations, casts, and general server errors)
+  // Global Centralized Error Handler
   app.use(errorHandler);
 
   // Vite Integration for Asset Serving / SPA Router fallback

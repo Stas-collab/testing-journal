@@ -1,30 +1,39 @@
 import { Student, Test, Result, TestAnalysis, Recommendations } from "./types";
 
-// Dynamic header resolution based on current login session
-function getHeaders(): HeadersInit {
-  const headers: HeadersInit = {
-    "Content-Type": "application/json",
-  };
+export interface Session {
+  role: "student" | "teacher";
+  userId: string | null;
+  userName: string;
+  token: string;
+}
 
+export interface AuthResponse {
+  token: string;
+  session: { role: "student" | "teacher"; userId: string; userName: string };
+}
+
+const SESSION_KEY = "test_app_session";
+
+function getSession(): Session | null {
   try {
-    const sessionStr = localStorage.getItem("test_app_session");
-    if (sessionStr) {
-      const session = JSON.parse(sessionStr);
-      if (session.role) {
-        headers["x-user-role"] = session.role;
-      }
-      if (session.userId) {
-        headers["x-user-id"] = session.userId;
-      }
-    }
-  } catch (err) {
-    console.error("Error reading session for headers:", err);
+    const raw = localStorage.getItem(SESSION_KEY);
+    return raw ? (JSON.parse(raw) as Session) : null;
+  } catch {
+    return null;
   }
+}
 
+function getHeaders(): HeadersInit {
+  const headers: HeadersInit = { "Content-Type": "application/json" };
+  const session = getSession();
+  if (session?.token) {
+    headers["Authorization"] = `Bearer ${session.token}`;
+  }
   return headers;
 }
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const hadSession = !!getSession();
   const response = await fetch(url, {
     ...options,
     headers: {
@@ -34,6 +43,12 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   });
 
   if (!response.ok) {
+    // Токен недійсний або прострочений: повертаємо користувача на сторінку входу
+    if (response.status === 401 && hadSession) {
+      localStorage.removeItem(SESSION_KEY);
+      window.location.reload();
+    }
+
     let errMsg = "Помилка сервера";
     try {
       const errData = await response.json();
@@ -48,6 +63,28 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  // Auth
+  loginStudent: (email: string, password: string) =>
+    request<AuthResponse>("/api/auth/student/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  loginTeacher: (password: string) =>
+    request<AuthResponse>("/api/auth/teacher/login", {
+      method: "POST",
+      body: JSON.stringify({ password }),
+    }),
+  register: (data: {
+    name: string;
+    email: string;
+    group: string;
+    password: string;
+  }) =>
+    request<AuthResponse>("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
   // Students
   getStudents: () => request<Student[]>("/api/students"),
   getStudentById: (id: string) => request<Student>(`/api/students/${id}`),

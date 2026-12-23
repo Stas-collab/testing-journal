@@ -9,14 +9,27 @@ export class TestService {
     private results: ResultRepository,
   ) {}
 
-  list() {
-    return this.tests.findAll();
+  /** Правильні відповіді бачить лише викладач. */
+  private forRole(test: Test, role?: string): Test {
+    if (role === "teacher") return test;
+    return {
+      ...test,
+      questions: test.questions.map((q) => ({ ...q, correctAnswer: "" })),
+    };
   }
 
-  async getById(id: string) {
+  private async find(id: string) {
     const test = await this.tests.findById(id);
     if (!test) throw notFound("Тест");
     return test;
+  }
+
+  async list(role?: string) {
+    return (await this.tests.findAll()).map((t) => this.forRole(t, role));
+  }
+
+  async getById(id: string, role?: string) {
+    return this.forRole(await this.find(id), role);
   }
 
   private normalize(input: unknown) {
@@ -34,7 +47,7 @@ export class TestService {
 
   async update(id: string, input: unknown): Promise<Test> {
     const data = this.normalize(input);
-    await this.getById(id);
+    await this.find(id);
     return (await this.tests.update(id, data))!;
   }
 

@@ -7,6 +7,7 @@ import {
 import { badRequest, forbidden, notFound } from "../errors/AppError";
 import { evaluateTest } from "./scoring";
 import { submissionSchema, parseOrThrow } from "../validation/schemas";
+import { publicStudent } from "./sanitize";
 
 export class ResultService {
   constructor(
@@ -20,11 +21,14 @@ export class ResultService {
       this.students.findAll(),
       this.tests.findAll(),
     ]);
-    return list.map((r) => ({
-      ...r,
-      student: students.find((s) => s.id === r.studentId),
-      test: tests.find((t) => t.id === r.testId),
-    }));
+    return list.map((r) => {
+      const student = students.find((s) => s.id === r.studentId);
+      return {
+        ...r,
+        student: student && publicStudent(student),
+        test: tests.find((t) => t.id === r.testId),
+      };
+    });
   }
 
   async listAll() {
@@ -48,8 +52,7 @@ export class ResultService {
   }
 
   async submit(studentId: string, input: unknown) {
-    if (!studentId)
-      throw badRequest("Не вказано ідентифікатор студента у заголовках");
+    if (!studentId) throw badRequest("Не вказано ідентифікатор студента");
     const { test: testId, answers: clientAnswers } = parseOrThrow(
       submissionSchema,
       input,
@@ -70,7 +73,7 @@ export class ResultService {
       date: new Date().toISOString(),
     });
 
-    return { ...result, student, test };
+    return { ...result, student: publicStudent(student), test };
   }
 
   remove(id: string) {
